@@ -1,34 +1,48 @@
-# Makine Öğrenme Projesi Sonuçları
+# Ev Fiyatı Tahmini (House Prices)
 
-Bu proje, Random Forest Regressor kullanılarak gerçekleştirilen bir makine öğrenme çalışmasını içermektedir. Aşağıda, projenin sonuçları ve önemli bulguları sunulmaktadır.
-## En İyi Model
+Kaggle [House Prices: Advanced Regression Techniques](https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques) veri setiyle (1.460 ev, 79 özellik) evlerin satış fiyatını tahmin eden regresyon çalışması.
 
-Proje sonuçlarına göre, Random Forest Regressor modelinin en iyi hiperparametreleri şunlardır:
+## Yöntem
 
-    Rastgele Durum (Random State): 42
-    Ağaç Sayısı (n_estimators): 300
-    Minimum Örnekleme Bölünmesi (min_samples_split): 5
-    Minimum Yaprak Örneği (min_samples_leaf): 2
-    Maksimum Özellik Sayısı (max_features): 'auto'
-    Maksimum Derinlik (max_depth): 30
+1. **Doğru değerlendirme kurgusu:** Kaggle `test.csv` dosyasında gerçek fiyat olmadığı için, etiketli `train.csv` %80 eğitim / %20 test olarak ayrıldı. `test.csv` yalnızca Kaggle gönderim dosyası (`submission.csv`) için kullanılır.
+2. **Hedef dönüşümü:** Sağa çarpık fiyat dağılımı nedeniyle `log(1 + SalePrice)` modellendi.
+3. **Eksik değerler:** Kategorik boşluklar "Yok" (ör. havuz/garaj yok), sayısal boşluklar train medyanı ile dolduruldu.
+4. **Özellik üretimi:** Toplam alan, ev yaşı, yenilenme yaşı, toplam banyo, toplam veranda alanı.
+5. **Pipeline:** Ön işleme (doldurma, one-hot kodlama, log + ölçekleme) `ColumnTransformer` ile modelle birlikte çapraz doğrulamaya sokuldu; veri sızıntısı yok.
+6. **Modeller:** Lineer Regresyon, Ridge, Random Forest, Gradient Boosting, HistGradientBoosting (5 katlı CV); Ridge ve Gradient Boosting için `RandomizedSearchCV`; iki modelin ortalaması (blend).
+7. **Yorumlama:** Permütasyon önemi.
 
-## Performans Değerlendirmesi
+## Sonuçlar
 
-Bu modelin performansı, negatif ortalama kare hata (neg_mean_squared_error) skorunu kullanarak ölçülmüştür:
-## Eğitim Verileri Üzerinde Performans:
+Çapraz doğrulama (train, RMSE log ölçekte):
 
-    Negatif Ortalama Kare Hata (neg_mean_squared_error): -231958133.13
-    Kök Ortalama Kare Hata (RMSE): 15230.17
+| Model | CV RMSE (log) |
+|---|---|
+| Ridge | 0.126 ± 0.018 |
+| Gradient Boosting | 0.128 ± 0.015 |
+| HistGradientBoosting | 0.133 ± 0.017 |
+| Lineer Regresyon | 0.139 ± 0.013 |
+| Random Forest | 0.143 ± 0.016 |
 
-## Test Verileri Üzerinde Performans:
+Test seti (%20, modelin hiç görmediği veri):
 
-    Negatif Ortalama Kare Hata (neg_mean_squared_error): -4754792943.75
-    Kök Ortalama Kare Hata (RMSE): 68955.01
+| Model | RMSE (log) | RMSE | MAE | R² |
+|---|---|---|---|---|
+| Ridge | 0.133 | $27,503 | $15,818 | 0.901 |
+| Gradient Boosting | 0.130 | $26,195 | $14,744 | 0.911 |
+| Ortalama (Ridge + GB) | 0.128 | $25,924 | $14,387 | 0.912 |
 
-Ayrıca, modelin test verileri üzerinde ortalama hata (Mean Absolute Error) değeri 8284.62 ve ortalama hata karesi (Mean Squared Error) değeri 4754792943.75 olarak hesaplanmıştır.
+En iyi sonuç: **Ridge + Gradient Boosting ortalaması, R² = 0.912, ortalama mutlak hata ≈ $14,387.**
 
-# Sonuçlar ve Açıklamalar
+## Dosyalar
 
-Elde edilen sonuçlar, modelin eğitim verileri üzerinde oldukça iyi performans gösterdiğini göstermektedir. Ancak, test verileri üzerinde negatif ortalama kare hata (neg_mean_squared_error) değeri oldukça yüksektir ve bu, modelin aşırı uydurma (overfitting) sorunu yaşadığını gösterir.
+* `House_Price_Tahmini.ipynb` – analiz ve modelleme
+* `train.csv`, `test.csv` – Kaggle veri seti
+* `submission.csv` – Kaggle gönderim dosyası (notebook tarafından üretilir)
 
-Aşırı uydurmanın önlenmesi ve modelin daha iyi genelleme yapabilmesi için hiperparametrelerin daha dikkatli bir şekilde ayarlanması gerekebilir. 
+## Çalıştırma
+
+```bash
+pip install -r requirements.txt
+jupyter notebook House_Price_Tahmini.ipynb
+```
